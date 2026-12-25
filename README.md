@@ -12,4 +12,4 @@ Change `V` in `sw.js` with every release, or installed phones keep the old versi
 
 To run it on a computer: `npx http-server .`
 
-`my-fitness.apk` is a small Android app that opens this site full screen, so site updates reach it without a new APK.
+`my-fitness-1.1.apk` is a small Android app that opens this site full screen, so site updates reach it without a new APK.
