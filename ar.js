@@ -1,5 +1,7 @@
 // Arabic for every English text in the app: key = English, value = Arabic. {0}, {1} are filled in by the app.
 const AR = {
+ "You are adding to a day that has not come yet.": "أنت تضيف على يوم ما جا بعد.",
+ "Add to today": "أضف لليوم",
  "The diary storage did not open, so only a small copy is kept in this browser. Save a backup in Settings.": "تعذر فتح مخزن اليوميات، فتنحفظ نسخة صغيرة بس في هذا المتصفح. احفظ نسخة احتياطية من الإعدادات.",
  "Photos, voice and the coach need your free Gemini key.": "التصوير والصوت والمدرب يحتاجون مفتاح Gemini المجاني.",
  "Add the key": "أضف المفتاح",

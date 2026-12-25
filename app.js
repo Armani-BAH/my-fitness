@@ -375,7 +375,7 @@ async function ask(prompt, { msg, ...opts }, go) {
   finally { if (c === ctl) $$('#db .ask').forEach(b => b.disabled = false); }
 }
 function review(v) { const l = Array.isArray(v?.items) ? v.items.slice(0, 25).map(toItem) : []; if (!l.length) { $('#aiout').textContent = String(v?.note || $t('No food found. Try describing it.')); return; } const a = top().args; push('review', { list: l, note: String(v.note || ''), dish: String(v.dish || '').slice(0, 90), one: l.length > 1, m: a.m, d: a.d }); }
-function shrink(im) { const s = Math.min(1, 1568 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * s; c.height = im.height * s; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return new Promise(r => c.toBlob(r, 'image/jpeg', .86)); }
+function shrink(im) { const s = Math.min(1, 1280 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * s; c.height = im.height * s; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return new Promise(r => c.toBlob(r, 'image/jpeg', .86)); }
 function context() {
   const p = S.profile, t = targets(), rb = realBurn(); if (!t) return 'No profile yet.';
   const rows = Array.from({ length: 14 }, (_, i) => shift(key(), -i)).filter(d => S.days[d]).map(d => { const x = S.days[d], s = total(x.food); return `${d}: ${r0(s[0])} kcal, P${r0(s[1])} C${r0(s[2])} F${r0(s[3])}, fibre ${r0(s[4])}, water ${x.water} ml, steps ${x.steps || '?'}, sleep ${x.sleep || '?'}, weight ${x.weight ? r1(x.weight) + ' kg' : '?'}, foods: ${x.food.map(f => f.name).join('; ').slice(0, 300) || 'none'}, training: ${[...x.work.map(w => w.name + ' (' + w.ex.map(e => e.name + ' ' + e.sets.filter(s => s.done).map(s => pos(s.w) + 'x' + pos(s.r)).join(' ')).join(', ') + ')'), ...x.cardio.map(c => c.name + ' ' + c.min + ' min')].join('; ').slice(0, 400) || 'none'}`; });
@@ -394,7 +394,8 @@ const loadZX = () => zx ||= new Promise((ok, no) => { const s = document.createE
 // ZXing can misread a tilted code as another valid number, so two picture sizes must agree,
 // and three for codes that start with 0, which is what most misreads look like.
 async function decode(src, w, h, sizes) {
-  if (window.BarcodeDetector) try { for (const r of await new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a'] }).detect(src)) if (okCode(r.rawValue)) return okCode(r.rawValue); } catch {}
+  // Where the phone has its own reader, its "nothing here" is final: the ZXing search below takes seconds on a phone.
+  if (window.BarcodeDetector) try { const own = await BarcodeDetector.getSupportedFormats(); if (own.includes('ean_13')) { for (const r of await new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a'].filter(f => own.includes(f)) }).detect(src)) if (okCode(r.rawValue)) return okCode(r.rawValue); return ''; } } catch {}
   const Z = await loadZX(); if (!Z) return '';
   const hints = new Map([[Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A]], [Z.DecodeHintType.TRY_HARDER, true]]);
   const seen = {};
@@ -535,7 +536,7 @@ const SH = {
     if (v === 'photo') { b = `<div class="st"><p>${$t('Photograph a plate, a product, its barcode, or the table and ingredients on the back. I work out which it is.')}</p><div class="gr">${pickB('pf', $t('Take a photo'), 'b', 'capture="environment"')}${pickB('pf2', $t('From my photos'), 'b2', 'multiple')}</div>${navigator.mediaDevices?.getUserMedia && !off.cam ? `<button class="b2 full" data-a="camera" id="livecam">${$t('Scan a barcode live')}</button>` : ''}<div id="thumbs"></div>${fld('pn', $t('Or type a product name and weight, or a barcode number. With a photo, add what it cannot show, such as “I ate half”.'), '', `placeholder="${$t('Almarai Greek yoghurt 150 g')}" enterkeyhint="go"`)}<button class="b full ask" data-a="photogo" id="photogo">${$t('Find the values')}</button><div id="aiout" aria-live="polite"></div></div>`; go = thumbs; }
     if (v === 'quick') b = `<div class="st">${fld('qn', $t('Name'), '', ('placeholder="' + $t('Quick add') + '"'))}<div class="gr">${fld('qk', $t('Calories'))}${fld('qp', $t('Protein, g'))}${fld('qc', $t('Carbs, g'))}${fld('qf', $t('Fat, g'))}</div><button class="b full" data-a="quickgo" id="quickgo">${$t('Add')}</button></div>`;
     if (v === 'mine') { const o = ownFoods().filter(f => !(ing && f.recipe)), fav = (S.profile?.favs || []).map(findFood).filter(Boolean); b = `<div class="row wr"><button class="b2" data-a="open" data-v="food" id="newfood">${$t('Create a food')}</button>${ing ? '' : `<button class="b2" data-a="newrecipe" id="nr2">${$t('Create a recipe')}</button>`}</div>${fav.length ? `<h3 style="margin-top:16px">${$t('Favourites')}</h3>${fav.map(foodRow).join('')}` : ''}<h3 style="margin-top:16px">${$t('Created by you')}</h3>${o.map(foodRow).join('') || ('<p class="mut">' + $t('Nothing yet.') + '</p>')}`; }
-    return { t: ing ? $t('Add an ingredient') : a.d === key() ? $t('Add food') : ($t('Add food,') + ' ') + dayName(a.d), b: tabs + (meal || '<div style="height:12px"></div>') + b, go };
+    return { t: ing ? $t('Add an ingredient') : a.d === key() ? $t('Add food') : ($t('Add food,') + ' ') + dayName(a.d), b: (!ing && a.d > key() ? `<div class="gp row" style="margin-bottom:12px"><span class="g">${$t('You are adding to a day that has not come yet.')}</span><button class="b2" data-a="logtoday" id="logtoday" style="background:var(--bg)">${$t('Add to today')}</button></div>` : '') + tabs + (meal || '<div style="height:12px"></div>') + b, go };
   },
   portion: a => {
     const f = a.f, fav = S.profile?.favs?.includes(f.id);
@@ -824,6 +825,7 @@ const A = {
   lang: () => { setLang(ui.lang === 'ar' ? 'en' : 'ar'); if (S.profile?.age) setProfile(p => { p.lang = ui.lang; }); else render(); },
   voice: () => openVoice(), vclose, vmic: () => V?.s === 'on' ? vend() : listen(), vgo, vlang: v => { const t = $('#vtext').value; lsSet('my-fitness-vlang', v); if (V.src === 'di') DI.stop().catch(() => {}); try { V.rec?.abort(); } catch {} clearTimeout(vt); V = { settled: '', live: '', typed: V.typed }; off.di = off.di && !DI; drawVoice(); $('#vtext').value = t; },
   water: v => setDay(ui.date, x => { x.water = Math.max(0, pos(x.water) + +v); }),
+  logtoday: () => { ui.date = top().args.d = key(); render(); $('#logtoday').parentElement.remove(); $('#dt').textContent = $t('Add food'); },
   logtab: v => { top().args.v = v; drawSheet(); }, meal: v => { top().args.m = +v; press('meal', v); }, pmeal: v => { top().args.m = +v; press('pmeal', v); }, emeal: v => { top().args.m = +v; press('emeal', v); },
   pick: (v, e) => { const f = findFood(e.dataset.id), a = top().args, it = S.items[e.dataset.id]; if (it?.info) { push('product', { p: fromItem({ ...it, id: e.dataset.id }), d: a.d, m: a.m, ing: a.ing }); return; } push('portion', { f, d: a.d, m: a.m, ing: a.ing }); },
   again: (v, e) => { const a = top().args, x = recents()[+e.dataset.i]; if (a.ing) { D.ings.push({ name: x.name, g: x.g || 0, n: x.n }); back(); } else addFood(a.d, [x], a.m); },

@@ -56,32 +56,42 @@ const PLATFORM = (() => {
     } catch { throw why(); } finally { done(); }
     if (!v) throw fail('offline'); return finish(text, v);
   }
-  async function run(contents, { json, signal, onText, deep }, k = key()) {
-    if (!k) throw fail('no_key');
-    let last, until = Infinity, thinking = !deep;
-    const list = chain();
-    for (let i = 0; i < list.length; i++) {
-      const m = list[i]; if (resting[m] > Date.now()) { until = Math.min(until, resting[m]); last ||= fail('rate_limited'); continue; }
+  // Asks the models in order. An answer that is slow to come does not hold the person up: after a wait the next model
+  // is asked as well, and the first good answer wins.
+  function run(contents, { json, signal, onText, deep }, k = key()) {
+    if (!k) return Promise.reject(fail('no_key'));
+    const all = chain(), list = all.filter(m => !(resting[m] > Date.now())), soonest = () => Object.assign(fail('rate_limited'), { until: Math.min(...all.map(m => resting[m] || Infinity)) });
+    if (!list.length) return Promise.reject(soonest());
+    const ask = async (m, sig, thinking) => {
       const body = { contents, generationConfig: { ...(json ? { responseMimeType: 'application/json' } : {}), ...(thinking ? { thinkingConfig: { thinkingLevel: 'LOW' } } : {}) } };
       try {
-        const x = await send(`models/${m}:${onText ? 'streamGenerateContent?alt=sse' : 'generateContent'}`, body, k, signal);
+        const x = await send(`models/${m}:${onText ? 'streamGenerateContent?alt=sse' : 'generateContent'}`, body, k, sig);
         if (onText) return await readStream(x, onText);
         let v; try { v = await x.r.json(); } catch { throw x.why(); } finally { x.done(); }
         return finish(textOf(v), v);
-      } catch (e) {
-        if (e.code === 'rate_limited') { resting[m] = e.until; until = Math.min(until, e.until); }
-        else if (e.code === 'bad_request' && thinking && /think/i.test(e.message)) { thinking = false; i--; continue; }
-        else if (e.code === 'gone') set(MODELS, null);
-        else if (!['busy', 'empty'].includes(e.code)) throw e;
-        if (last?.code !== 'rate_limited') last = e;
-      }
-    }
-    throw last?.code === 'rate_limited' ? Object.assign(fail('rate_limited'), { until }) : last;
+      } catch (e) { if (e.code === 'bad_request' && thinking && /think/i.test(e.message)) return ask(m, sig, false); throw e; }
+    };
+    return new Promise((ok, no) => {
+      let i = 0, live = 0, last = null, over = false, t; const open = [];
+      const stop = () => open.forEach(c => c.abort()), end = (f, v) => { if (over) return; over = true; clearTimeout(t); signal?.removeEventListener('abort', cancel); stop(); f(v); }, cancel = () => end(no, fail('cancelled'));
+      const next = () => {
+        clearTimeout(t); if (over || i >= list.length) return; const m = list[i++], c = new AbortController(); open.push(c); live++;
+        ask(m, c.signal, !deep).then(v => end(ok, v), e => {
+          live--; if (over) return;
+          if (e.code === 'rate_limited') resting[m] = e.until; else if (e.code === 'gone') set(MODELS, null); else if (!['busy', 'empty', 'timeout'].includes(e.code)) return end(no, e);
+          if (last?.code !== 'rate_limited') last = e;
+          if (i < list.length) next(); else if (!live) end(no, last.code === 'rate_limited' ? soonest() : last);
+        });
+        // Text that is already appearing on screen is not raced
+        if (!onText && i < list.length) t = setTimeout(next, deep ? 25000 : 7000);
+      };
+      if (signal?.aborted) return cancel(); signal?.addEventListener('abort', cancel); next();
+    });
   }
   const AI = async (messages, o = {}) => ({ text: await run(messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })), o) });
   AI.json = async (prompt, o = {}) => {
     const parts = [...await Promise.all((o.images || []).map(async b => ({ inlineData: { mimeType: b.type || 'image/jpeg', data: await b64(b) } }))), { text: prompt }];
-    const t = (await run([{ role: 'user', parts }], { signal: o.signal, json: true, deep: o.deep || !!o.images?.length })).replace(/^\s*```(?:json)?|```\s*$/g, '');
+    const t = (await run([{ role: 'user', parts }], { signal: o.signal, json: true, deep: o.deep })).replace(/^\s*```(?:json)?|```\s*$/g, '');
     try { return JSON.parse(t); } catch { throw fail('invalid_json'); }
   };
   AI.limits = async () => ({ images: true });
