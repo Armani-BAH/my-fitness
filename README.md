@@ -2,7 +2,7 @@
 
 A food and home workout diary in Arabic and English. It is a static web app: no build step and no server.
 
-- **Diary:** kept in the browser on the phone (IndexedDB). Settings has a full backup and restore.
+- **Diary:** kept in the browser on the phone (IndexedDB). On Android a dated copy goes to Downloads once a day, on the first quiet tap, if the diary changed. Settings can turn that off, and has a full backup and restore.
 - **Photos, voice, meal plans and coach:** Google Gemini, with a free key that each person types into the app. Never put a key in this repository.
 - **Barcodes:** [Open Food Facts](https://openfoodfacts.org) (ODbL).
 - **Food values:** USDA SR Legacy, packaged by [TempoLife](https://tempolife.app) (CC BY 4.0), plus typical-recipe estimates.
