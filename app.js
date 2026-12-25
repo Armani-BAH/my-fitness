@@ -271,7 +271,7 @@ function render() {
 }
 const macros = (d, t) => { const s = total(day(d).food); return [['p', 1], ['c', 2], ['f', 3]].map(([k, i]) => `<div><span>${$t(NAMES[k])}</span><b>${r0(s[i])} ${$t('g')}</b><span>${$t('of')} ${r0(t[k])} ${$t('g')}</span>${barH(s[i], t[k], `var(--${k})`)}</div>`).join('') + `<button class="sum b2" data-a="open" data-v="nutrition" id="nutri" style="background:color-mix(in srgb,var(--hink) 10%,transparent);color:inherit">${$t('All nutrients')}${burned(d) ? $t(', {0} kcal burned', r0(burned(d))) : ''}</button>`; };
 function setupForm() {
-  return `<section class="st"><button class="b hot full" data-a="voice" id="suvoice" style="min-height:60px;font-size:18px"><span class="row" style="justify-content:center">${I('mic')}${$t('Answer by voice')}</span></button><div class="gr"><label for="su-sex">${$t('Sex, for the energy formula')}<select id="su-sex">${opt([['male', $t('Male')], ['female', $t('Female')]])}</select></label>${fld('su-age', $t('Age'), '', ('inputmode="numeric" placeholder="' + $t('years') + '"'))}${fld('su-h', $t('Height, cm'))}${fld('su-w', $t('Weight, kg'))}</div><label for="su-act">${$t('Your usual day')}<select id="su-act">${opt(ACT, '1.375')}</select></label>${goalFields('su', '', '', 'm', $t('kg'))}<p id="su-err" class="mut" role="alert"></p><button class="b full" data-a="setup" id="su-go">${$t('Set my plate')}</button><label for="imp0">${$t('Used the app before? Restore a backup file')}<input id="imp0" type="file" accept=".json,application/json" data-ch="imp"></label><p class="mut">${$t('You can use pounds and change everything later in Settings. Not for use in pregnancy or with an eating disorder. Ask a doctor first if you have a health condition.')}</p></section>`;
+  return `<section class="st"><button class="b hot full" data-a="voice" id="suvoice" style="min-height:60px;font-size:18px"><span class="row" style="justify-content:center">${I('mic')}${$t('Answer by voice')}</span></button><div class="gr"><label for="su-sex">${$t('Sex, for the energy formula')}<select id="su-sex">${opt([['male', $t('Male')], ['female', $t('Female')]])}</select></label>${fld('su-age', $t('Age'), '', ('inputmode="numeric" placeholder="' + $t('years') + '"'))}${fld('su-h', $t('Height, cm'))}${fld('su-w', $t('Weight, kg'))}</div><label for="su-act">${$t('Your usual day')}<select id="su-act">${opt(ACT, '1.375')}</select></label>${goalFields('su', '', '', 'm', $t('kg'))}<p id="su-err" class="mut" role="alert"></p><button class="b full" data-a="setup" id="su-go">${$t('Set my plate')}</button><label for="imp0">${$t('Used the app before? Restore the newest my-fitness file from Downloads')}<input id="imp0" type="file" accept=".json,application/json" data-ch="imp"></label><p class="mut">${$t('You can use pounds and change everything later in Settings. Not for use in pregnancy or with an eating disorder. Ask a doctor first if you have a health condition.')}</p></section>`;
 }
 function todayView(d, t) {
   const x = day(d), glasses = Math.round(pos(x.water) / 250), wg = pos(S.profile.water) || 2500, f = S.profile.fast;
@@ -609,7 +609,7 @@ const SH = {
     ${fld('se-rest', $t('Rest between sets, seconds'), p.rest || 45)}<label for="se-diet">${$t('Food preferences and allergies, for plans and the coach')}<textarea id="se-diet">${esc(p.diet || '')}</textarea></label>
     ${p.tdee ? `<button class="b2" data-a="usetdee" data-v="0" id="cleartdee">${$t('Go back to the formula')}</button>` : ''}
     ${inst ? `<button class="b2" data-a="install" id="se-inst">${$t('Install the app on this phone')}</button>` : ''}
-    <h3>${$t('Your data')}</h3><p class="mut">${$t('Your diary is kept on this phone only. Clearing the browser data deletes it, so save a full backup now and then.')}</p><div class="row wr">${DL ? ('<button class="b2" data-a="expcsv" id="expcsv">' + $t('Food diary as CSV') + '</button><button class="b2" data-a="expjson" id="expjson">' + $t('Full backup') + '</button>') : ('<button class="b2" data-a="copyjson" id="copyjson">' + $t('Copy a full backup') + '</button>')}</div>
+    <h3>${$t('Your data')}</h3><p class="mut">${$t('Your diary is kept on this phone only, and clearing the browser data deletes it. A copy in Downloads stays, and you can restore it here.')}</p>${DL ? `<label class="row" for="se-auto"><input id="se-auto" type="checkbox" data-ch="auto" ${autoOn() ? 'checked' : ''}><span class="g">${$t('Save a copy to Downloads every day')}${lsGet(AUTO)?.day ? '<br>' + $t('Last copy: {0}', fmtD(lsGet(AUTO).day)) : ''}</span></label>` : ''}<div class="row wr">${DL ? ('<button class="b2" data-a="expcsv" id="expcsv">' + $t('Food diary as CSV') + '</button><button class="b2" data-a="expjson" id="expjson">' + $t('Full backup') + '</button>') : ('<button class="b2" data-a="copyjson" id="copyjson">' + $t('Copy a full backup') + '</button>')}</div>
     <label for="imp">${$t('Restore a backup file')}<input id="imp" type="file" accept=".json,application/json" data-ch="imp"></label>${mode === 'db' && lsGet(LSK)?.profile ? ('<button class="b2" data-a="implocal" id="implocal">' + $t('Bring in what was saved on this device') + '</button>') : ''}
     <p class="mut">${$t('Food values: USDA SR Legacy, packaged by TempoLife (')}<a href="https://tempolife.app">tempolife.app</a>${$t(', CC BY 4.0). Dishes marked “typical recipe” are estimates. Targets use the Mifflin-St Jeor formula. This is not medical advice.')} ${$t('Barcodes and products:')} <a href="https://openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (ODbL).</p></div>`, f: ('<button class="b full" data-a="setsave" id="setsave">' + $t('Save settings') + '</button>') };
   },
@@ -647,6 +647,19 @@ setInterval(() => { tick(); guideTick(); }, 200);
 let tt, undo; function toast(m, u, label, ms) { undo = u; const t = $('#toast'); (vd.open ? vd : dlg.open ? dlg : document.body).append(t); t.innerHTML = `<span></span>${u ? '<button data-a="undo" id="undo"></button>' : ''}`; t.firstChild.textContent = m; if (u) $('#undo').textContent = label || $t('Undo'); t.className = 'on'; clearTimeout(tt); tt = setTimeout(() => t.className = '', ms || (u ? 6000 : 4000)); }
 async function save(name, data, type) { try { await DL.save({ filename: name, data: new Blob([data], { type }) }); } catch (e) { toast($t('The file was not saved.')); } }
 const backup = () => JSON.stringify({ app: 'my-fitness', profile: S.profile, days: S.days, items: S.items });
+// Clearing the browser data does not touch the phone's Downloads, so a dated copy goes there once a day by itself.
+// Only on Android, where a download needs no answer from the person. The browser never says whether the file was kept.
+const AUTO = 'my-fitness-auto', autoOn = () => lsGet(AUTO)?.on ?? /Android/i.test(navigator.userAgent);
+const mark = t => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return t.length + ':' + h; };
+function autoCopy() {
+  const a = lsGet(AUTO) || {}; if (!ready || !DL || !autoOn() || a.day === key() || !Object.keys(S.days).length) return;
+  // Browsers allow a download shortly after a tap. If the tap was used for something else, such as the camera, the next one will do.
+  if (document.visibilityState !== 'visible' || navigator.userActivation?.isActive === false || dlg.open || vd.open || $('#toast').className) return;
+  const t = backup(), m = mark(t); if (a.mark === m) return;
+  if (!lsSet(AUTO, { ...a, day: key(), mark: m })) return; // without this note it would download at every tap
+  DL.save({ filename: `my-fitness-auto-${key()}.json`, data: new Blob([t], { type: 'application/json' }) }).then(() => { lsSet('my-fitness-backup-at', Date.now()); note(); toast($t('A copy of your diary went to your Downloads.')); }, () => lsSet(AUTO, a));
+}
+document.addEventListener('click', () => setTimeout(autoCopy, 700));
 const copy = t => navigator.clipboard.writeText(t).then(() => toast($t('Copied')), () => toast($t('Copying was refused by the browser.')));
 
 // ---------- exercise videos and the follow-along workout ----------
@@ -986,6 +999,7 @@ const CH = {
   train: e => setDay(ui.date, x => { x.train = e.checked; }), exname: e => { ui.exname = e.value; render(); }, cprev, gro: e => { const l = clone(S.items.grocery.list); l[+e.dataset.i].done = e.checked; setItem('grocery', { kind: 'grocery', list: l }); },
   rv: e => { const a = top().args; a.list[+e.dataset.i].on = e.checked; $('#rt').innerHTML = nutLine(total(a.list.filter(x => x.on))); },
   setdone: e => { const { i, j } = e.dataset; editW(w => { const s = w.ex[+i].sets[+j]; s.done = e.checked; s.r = pos($(`#sr${i}-${j}`).value); s.w = inW($(`#sw${i}-${j}`).value); }); $('#wvol').textContent = workText(getW(top().args)); if (e.checked) { rest = Date.now() + (pos(S.profile?.rest) || 45) * 1000; tick(); } },
+  auto: e => { lsSet(AUTO, { ...lsGet(AUTO), on: e.checked }); },
   imp: async e => { try { const c = mergeIn(JSON.parse(await e.files[0].text())); toast(ready ? $t('Restored {0} days', c) : $t('Still opening your saved diary. Try again in a moment.')); } catch { toast($t('That file is not a backup from this app.')); } e.value = ''; },
 };
 const IN = {

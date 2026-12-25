@@ -106,6 +106,7 @@ const PLATFORM = (() => {
 
   // ---------- diary on this device ----------
   async function openDB() {
+    navigator.storage?.persist?.().catch(() => {}); // asks the browser not to clear the diary when space runs low
     const idb = await new Promise((ok, no) => { const r = indexedDB.open('my-fitness', 1); r.onupgradeneeded = () => r.result.createObjectStore('docs'); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(r.error); });
     const ch = window.BroadcastChannel ? new BroadcastChannel('my-fitness') : null, subs = [];
     const change = (type, id, v) => ({ type, doc: { id, data: () => v } }), snap = l => ({ docChanges: () => l, metadata: { fromCache: false } });
