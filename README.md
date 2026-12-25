@@ -11,3 +11,5 @@ A food and home workout diary in Arabic and English. It is a static web app: no 
 Change `V` in `sw.js` with every release, or installed phones keep the old version.
 
 To run it on a computer: `npx http-server .`
+
+`my-fitness.apk` is a small Android app that opens this site full screen, so site updates reach it without a new APK.
