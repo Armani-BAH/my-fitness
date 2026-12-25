@@ -1,0 +1,13 @@
+# My fitness
+
+A food and home workout diary in Arabic and English. It is a static web app: no build step and no server.
+
+- **Diary:** kept in the browser on the phone (IndexedDB). Settings has a full backup and restore.
+- **Photos, voice, meal plans and coach:** Google Gemini, with a free key that each person types into the app. Never put a key in this repository.
+- **Barcodes:** [Open Food Facts](https://openfoodfacts.org) (ODbL).
+- **Food values:** USDA SR Legacy, packaged by [TempoLife](https://tempolife.app) (CC BY 4.0), plus typical-recipe estimates.
+- **Barcode reader:** [ZXing](https://github.com/zxing-js/library), licence in `zxing.LICENSE.txt`.
+
+Change `V` in `sw.js` with every release, or installed phones keep the old version.
+
+To run it on a computer: `npx http-server .`
