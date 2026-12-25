@@ -682,7 +682,7 @@ let DI = null, V = null, vt, busy = false; const off = { di: false, sr: false },
 const vlang = () => lsGet('my-fitness-vlang') || ui.lang;
 const AN = s => s.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).replace(/٫/g, '.').replace(/٬/g, '');
 function openVoice(e, text) {
-  if (busy) { toast($t('Still working on the last thing you said.')); return; }
+  if (busy) { drawWork(); return; }
   V = { settled: '', live: '', on: false, typed: !!text }; if (!vd.open) vd.showModal(); drawVoice(); if (text) { $('#vtext').value = text; $('#vtext').focus(); } else listen();
 }
 function drawVoice() {
@@ -710,13 +710,26 @@ function startSR() {
 }
 function typed() { V.typed = true; vstate('typed'); $('#vtext').focus(); }
 async function vend() { clearTimeout(vt); const v = V; if (!v) return; if (v.src === 'di') { await DI.stop().catch(() => {}); if (V !== v) return; if ($('#vtext').value.trim()) vgo(); else vstate('idle'); } else v.rec?.stop(); }
-function vclose() { clearTimeout(vt); const v = V; V = null; if (v?.src === 'di') DI.stop().catch(() => {}); try { v?.rec?.abort(); } catch {} if (vd.open) vd.close(); vd.innerHTML = ''; }
+function vclose() { clearTimeout(vt); document.body.append($('#toast')); const v = V; V = null; if (v?.src === 'di') DI.stop().catch(() => {}); try { v?.rec?.abort(); } catch {} if (vd.open) vd.close(); vd.innerHTML = ''; if (WK?.shown) { WK.shown = false; toast($t('Working on: {0}', WK.text.slice(0, 80)), null, null, 120000); } }
 function vgo() {
   const t = AN($('#vtext').value.trim()).slice(0, 2000); if (!t) { toast($t('Nothing was heard. Try again.')); return; } vclose();
   if (dlg.open && top().name === 'coach') { $('#ci').value = t; A.coachgo(); return; }
   if (!dlg.open && targets() || dlg.open && ['log', 'body', 'steps', 'sleep', 'workout'].includes(top().name)) { const q = quick(t); if (q) { act(q, t); return; } }
   if (!AI) { toast($t('Gemini is not available here, so only short commands work, such as “drank 500 ml water” or “my weight is 80”.')); return; }
   understand(t);
+}
+// While Gemini works, the voice sheet stays open. Closing it lets the work go on, Stop ends it.
+let WK = null;
+function drawWork() {
+  WK.shown = true; if (!vd.open) vd.showModal(); $('#toast').className = '';
+  vd.innerHTML = `<div class="sh"><span class="ib"></span><h2>${$t('Working it out')}</h2><button class="ib" data-a="vclose" id="vclose" aria-label="${$t('Close')}">${I('x')}</button></div><div class="vb"><p id="vsaid" style="text-align:center;font-size:20px;font-weight:500">${esc(WK.text)}</p><p class="mut" role="status" style="text-align:center">${$t('Working out the calories and nutrients…')}</p><div class="bar wait"><i></i></div><button class="b2" data-a="vstop" id="vstop">${$t('Stop')}</button></div>`;
+}
+let vundo = null;
+// What was just logged, with its numbers. Tap a food to change it.
+function voiceResult(foods, undo_, other, say) {
+  const l = foods.map(({ d, id }) => ({ d, e: day(d).food.find(x => x.id === id) })).filter(x => x.e); vundo = undo_; if (!vd.open) vd.showModal(); $('#toast').className = '';
+  const same = l.every(x => x.d === l[0].d && x.e.meal === l[0].e.meal), left_ = targets(l[0].d) && l[0].d === key() ? left(key()) : null, mac = n => `${r0(n[1])} ${$t('g protein')}${$t(', ')}${r0(n[2])} ${$t('g carbs')}${$t(', ')}${r0(n[3])} ${$t('g fat')}`;
+  vd.innerHTML = `<div class="sh"><span class="ib"></span><h2>${$t('Added to your diary')}</h2><button class="ib" data-a="vclose" id="vclose" aria-label="${$t('Close')}">${I('x')}</button></div><div class="vb" id="vres" style="max-height:78vh;overflow-y:auto">${nutLine(total(l.map(x => x.e)))}<div>${l.map(({ d, e }, i) => `<button class="li" data-a="ventry" data-id="${esc(e.id)}" data-d="${d}" id="ve${i}"><span>${esc(e.name)}<small>${e.g ? `${r0(e.g)} ${$t('g')}. ` : ''}${same ? '' : `${$t(MEALS[e.meal])}. `}${l.length > 1 ? mac(e.n) : ''}</small></span><b>${r0(e.n[0])} ${$t('kcal')}</b></button>`).join('')}</div><p class="mut">${same ? `${$t(MEALS[l[0].e.meal])}${$t(', ')}${dayName(l[0].d)}. ` : ''}${left_ == null ? '' : left_ >= 0 ? $t('{0} kcal left today.', r0(left_)) : $t('{0} kcal over today.', r0(-left_))} ${$t('Tap a food to change it.')}</p>${other ? `<p>${esc($t('Saved: {0}', other))}</p>` : ''}${say ? `<p>${esc(say)}</p>` : ''}<div class="row"><button class="b2" data-a="vundo" id="vundo">${$t('Undo')}</button><button class="b g" data-a="vclose" id="vdone">${$t('Done')}</button></div></div>`;
 }
 // Short, common commands are understood on the spot, without asking Gemini
 function quick(text) {
@@ -729,14 +742,53 @@ function quick(text) {
   if (m = s.match(new RegExp(`^(?:نمت|i slept|slept) ?(?:for )?${n} ?(?:ساعات|ساعه|hours?|h)( ونص| ونصف| and a half)?$`))) return [{ type: 'sleep', hours: val(m[1]) + (m[2] ? .5 : 0) }];
   if (/^(ابدا|بديت|ابدي) (ال)?(صيام|صوم)( الحين| الان)?$|^start (a |my )?fast(ing)?$/.test(s)) return [{ type: 'fast', do: 'start' }];
   if (/^(انهي|وقف|خلص|خلصت) (ال)?(صيام|صوم)$|^(end|stop) (the |my )?fast(ing)?$/.test(s)) return [{ type: 'fast', do: 'end' }];
-  return null;
+  return quickFood(s, words);
+}
+// Plain, everyday foods are logged at once from the food list. Anything less clear goes to Gemini.
+// name in foods.csv | the ways people say one of it (Arabic in the simplified spelling of norm) | how they say two
+const SAID = `Apple|تفاحه,تفاح,تفاحات,apple,apples|تفاحتين
+Banana|موزه,موز,موزات,banana,bananas|موزتين
+Orange|برتقاله,برتقال,برتقالات,orange,oranges|برتقالتين
+Pear|عرموطه,عرموط,كمثري,اجاص,pear,pears|عرموطتين
+Kiwi|كيوي,kiwi,kiwis|
+Tomato|طماطه,طماطم,طماط,tomato,tomatoes|طماطتين
+Carrot|جزره,جزر,يزره,يزر,carrot,carrots|جزرتين,يزرتين
+Dates|تمره,تمر,تمرات,رطب,date,dates|تمرتين
+Egg, boiled|بيضه مسلوقه,بيض مسلوق,بيضات مسلوقه,بيضات مسلوقات,boiled egg,boiled eggs|بيضتين مسلوقه,بيضتين مسلوقات,بيضتين مسلوقين
+Egg, fried|بيضه مقليه,بيض مقلي,بيضات مقليه,بيضات مقليات,fried egg,fried eggs|بيضتين مقليه,بيضتين مقليات,بيضتين مقليين
+Croissant|كرواسون,كروسان,كرواسونه,croissant,croissants|كرواسونتين
+Karak tea|كرك,شاي كرك,جاي كرك,karak,karak tea|
+Cola|كولا,بيبسي,كوكا كولا,cola,pepsi,coke|
+Cola, diet|بيبسي دايت,كولا دايت,كولا زيرو,بيبسي زيرو,diet cola,diet coke,coke zero|
+Chicken machboos (kabsa)|مجبوس دجاج,مجبوس دياي,مكبوس دجاج,مكبوس دياي,كبسه دجاج,chicken machboos,chicken kabsa|
+Lamb machboos (kabsa)|مجبوس لحم,مكبوس لحم,كبسه لحم,lamb machboos,lamb kabsa|
+Fish machboos|مجبوس سمك,مجبوس سمج,مكبوس سمك,مكبوس سمج,fish machboos|
+Chicken biryani|برياني دجاج,برياني دياي,chicken biryani|
+Lamb biryani|برياني لحم,lamb biryani|
+Chicken shawarma wrap|شاورما دجاج,شاورما دياي,شاورمه دجاج,شاورمه دياي,chicken shawarma|
+Beef shawarma wrap|شاورما لحم,شاورمه لحم,beef shawarma|
+Samosa, meat|سمبوسه لحم,meat samosa|
+Samosa, vegetable|سمبوسه خضار,vegetable samosa|`.split('\n').map(l => { const [name, one, two] = l.split('|'); return { name, one: one.split(','), two: two ? two.split(',') : [] }; });
+function quickFood(s, words) {
+  let meal; const at = [[0, 'الفطور|الريوق|breakfast'], [1, 'الغدا|الغداء|lunch'], [2, 'العشا|العشاء|dinner'], [3, 'السناك|a snack|snack']];
+  for (const [m, w] of at) { const x = new RegExp(` (?:علي |في |ل|for |at )?(?:${w.replace(/ال/g, '(?:ال|ل)?')})$`); if (x.test(s)) { meal = m; s = s.replace(x, ''); break; } }
+  const v = s.match(/^(?:انا )?(تريقت|افطرت|تغديت|تعشيت|اكلت|كليت|اكل|ماكل|شربت|خذيت|سجل|سجلي|اضف|ضيف|i ate|i had|i drank|ate|had|drank|add|log) /); if (v) { s = s.slice(v[0].length); meal ??= { تريقت: 0, افطرت: 0, تغديت: 1, تعشيت: 2 }[v[1]]; }
+  if (dlg.open && top().args.ing) return null; if (meal == null && dlg.open && top().args.m != null) meal = top().args.m;
+  // "واحده" after a food is a count, not "and"
+  const parts = s.replace(/ (?:واحده|وحده|واحد)(?: بس| فقط)?(?= |$)/g, '').replace(/ (?:بس|فقط|اليوم|الحين|today)$/, '').split(/ و ?(?=\S)| ?[،,] ?| and /), out = [], n = Object.keys(words).join('|');
+  for (const part of parts) {
+    const m = part.trim().match(new RegExp(`^(?:(\\d+(?:\\.\\d+)?|${n}) )?(?:(حبه|حبات|صحن|كوب|كاس|استكانه|علبه|قطعه|قوطي|حبتين|صحنين|كوبين|علبتين|a|an|cup of|cups of|plate of|can of) )?(.+)$`)); if (!m) return null;
+    const x = m[3], one = SAID.find(f => f.one.includes(x)), two = !m[1] && !m[2] && SAID.find(f => f.two.includes(x)), f = (one || two) && FOODS.find(o => o.name === (one || two).name); if (!f) return null;
+    const c = m[1] == null ? 1 : words[m[1]] ?? +m[1], k = c * (two || /ين$/.test(m[2] || '') ? 2 : 1); if (!(k > 0 && k <= 30)) return null; out.push({ f, g: f.ug * k });
+  }
+  return out.length ? [{ type: 'food', meal, items: out }] : null;
 }
 const forms = () => dlg.open ? $$('#db input,#db select,#db textarea') : $$('#main input[id^=su-],#main select[id^=su-]');
 function fieldList() { return forms().filter(e => e.id && !['file', 'search'].includes(e.type) && !e.disabled).slice(0, 60).map(e => ({ id: e.id, label: (e.getAttribute('aria-label') || e.labels?.[0]?.firstChild?.textContent || '').trim(), type: e.tagName === 'SELECT' ? 'one of' : e.type, options: e.tagName === 'SELECT' ? [...e.options].slice(0, 40).map(o => o.value + ' = ' + o.text) : undefined, now: e.type === 'checkbox' ? e.checked : e.value.slice(0, 200) })); }
 async function understand(text) {
   if (needKey()) return;
   const d = dlg.open && top().args.d || ui.date, f = fieldList(), screen = dlg.open ? top().name : targets() ? ui.tab : 'setup', m = dlg.open && top().args.m, own = ownFoods().slice(0, 60).map(x => `${x.id}: ${x.name} (${x.unit}, ${r0(x.ug)} g)`), l = live(), stack = ui.stack.length;
-  busy = true; $('#mic').classList.add('busy'); toast($t('Working on: {0}', text.slice(0, 80)), null, null, 120000);
+  busy = true; $('#mic').classList.add('busy'); const w = WK = { text, c: new AbortController() }; drawWork();
   const prompt = `You turn what a person says to their food and fitness diary into actions. They may speak Gulf Arabic, any other Arabic dialect, English or a mix, and speech recognition may have misheard words, so pick the sense that fits. Work it out yourself; do not ask back unless nothing can be done.
 Now: ${key()} ${new Date().toLocaleTimeString('en-GB')}. Diary day on screen: ${d}. Screen: ${screen}.${m != null && m !== false ? ' Meal on screen: ' + m + '.' : ''} Unit on screen: ${lb() ? 'lb' : 'kg'}. Last weight: ${r1(lastWeight()) || 'unknown'} kg.
 Reply with only JSON: {"actions":[...],"say":"under 15 words in ${ui.lang === 'ar' ? 'simple Arabic' : 'English'}, only if nothing could be done or something needs checking, else empty"}. Dates are YYYY-MM-DD and default to the diary day on screen; use another only if the person says so. Allowed actions:
@@ -757,21 +809,22 @@ Exercise names: ${EX.map(e => e.name).join('; ')}
 Routines: ${[...items('routine'), ...ROUTINES].map(r => r.id + ': ' + r.name).join('; ')}${l ? `\nOpen workout: ${l.w.name}, with ${l.w.ex.map(e => e.name).join(', ')}` : ''}
 
 The person said: ${JSON.stringify(text)}`;
-  try { const v = await AI.json(prompt, { cache: false }); busy = false; act(Array.isArray(v?.actions) ? v.actions : [], text, String(v?.say || '').slice(0, 200), d, stack); }
-  catch (e) { toast(aiMsg(e), () => openVoice(null, text), $t('Try again'), 9000); }
+  const hide = () => { busy = false; w.shown = false; WK = null; if (vd.open && !V) vclose(); };
+  try { const v = await AI.json(prompt, { signal: w.c.signal, wait: 4000 }); hide(); act(Array.isArray(v?.actions) ? v.actions : [], text, String(v?.say || '').slice(0, 200), d, stack); }
+  catch (e) { hide(); if (e?.code === 'cancelled') $('#toast').className = ''; else toast(aiMsg(e), () => openVoice(null, text), $t('Try again'), 9000); }
   finally { busy = false; $('#mic')?.classList.remove('busy'); }
 }
 function act(list, text, say, base = dlg.open && top().args.d || ui.date) {
   if (!ready) return put();
-  const days = {}, before = { d: {}, p: S.profile, i: {} }, done = [], later = []; let prof = null; const its = {};
+  const days = {}, before = { d: {}, p: S.profile, i: {} }, done = [], later = [], foods = []; let prof = null; const its = {};
   const okD = x => /^\d{4}-\d\d-\d\d$/.test(x || '') && gap(x, key()) >= 0 && gap(x, key()) < 400 ? x : base;
   const D_ = x => { const d = okD(x); if (!days[d]) { before.d[d] = S.days[d]; days[d] = clone(day(d)); } return days[d]; };
   const setI = (id, v) => { before.i[id] = S.items[id]; its[id] = v; }, inR = (v, a, b) => { v = num(v, NaN); return v >= a && v <= b ? v : null; };
   for (const a of list.slice(0, 20)) {
     const t = a?.type; let v;
     if (t === 'food') {
-      const l = (Array.isArray(a.items) ? a.items : []).slice(0, 25).map(x => { const f = x?.own && ownFoods().find(o => o.id === x.own); if (f) { const g = f.ug * (inR(x.portions, .05, 50) || 1); return { name: f.name, g, n: f.n.map(k => k * g / 100) }; } return toItem(x); }).filter(x => x.n[0] < 8000), mm = inR(a.meal, 0, 3) ?? mealNow();
-      if (l.length) { D_(a.date).food.push(...l.map(e => entryOf(e, Math.round(mm)))); done.push(l.map(e => `${e.name} (${r0(e.n[0])} ${$t('kcal')})`).join($t(', '))); }
+      const l = (Array.isArray(a.items) ? a.items : []).slice(0, 25).map(x => { if (x?.f) return { name: fname(x.f), g: x.g, n: x.f.n.map(k => k * x.g / 100) }; const f = x?.own && ownFoods().find(o => o.id === x.own); if (f) { const g = f.ug * (inR(x.portions, .05, 50) || 1); return { name: f.name, g, n: f.n.map(k => k * g / 100) }; } return toItem(x); }).filter(x => x.n[0] < 8000), mm = inR(a.meal, 0, 3) ?? mealNow();
+      if (l.length) { const es = l.map(e => entryOf(e, Math.round(mm))); D_(a.date).food.push(...es); foods.push(...es.map(e => ({ d: okD(a.date), id: e.id }))); }
     } else if (t === 'change_food' || t === 'delete_food') { const d = Object.keys(S.days).find(d => S.days[d].food.some(f => f.id === a.id)); if (!d) continue; const x = D_(d), e = x.food.find(f => f.id === a.id); if (!e) continue; if (t === 'delete_food') { x.food = x.food.filter(f => f !== e); done.push($t('Deleted {0}', e.name)); } else if (e.g && (v = inR(a.grams, 1, 5000))) { e.n = e.n.map(k => k * v / e.g); e.g = v; done.push(`${e.name} ${r0(v)} ${$t('g')}`); } }
     else if (t === 'copy_meal') { const mm = Math.round(inR(a.meal, 0, 3) ?? mealNow()), l = day(okD(a.from)).food.filter(f => f.meal === mm); if (l.length) { D_(a.date).food.push(...l.map(e => entryOf(e, mm))); done.push($t('Copied {0}', $t(MEALS[mm]))); } else say ||= $t('Nothing logged for {0} that day.', $t(MEALS[mm])); }
     else if (t === 'water' && (v = inR(a.ml, -5000, 6000))) { const x = D_(a.date); x.water = Math.max(0, pos(x.water) + Math.round(v)); done.push(`${$t('Water')} ${r0(v)} ${$t('ml')}`); }
@@ -790,6 +843,7 @@ function act(list, text, say, base = dlg.open && top().args.d || ui.date) {
     else if (t === 'shopping') { const l = (Array.isArray(a.items) ? a.items : []).slice(0, 40).filter(g => g?.item).map(g => ({ item: String(g.item).slice(0, 100), qty: String(g.qty || '').slice(0, 40), done: false })); if (l.length) { setI('grocery', { kind: 'grocery', list: [...clone((its.grocery || S.items.grocery)?.list || []), ...l] }); done.push(`${$t('Shopping list')}: ${l.map(g => g.item).join($t(', '))}`); } }
     else if (['goal', 'start_workout', 'finish_workout', 'open', 'ask', 'fill', 'show_exercise'].includes(t)) later.push(a);
   }
+  if (foods.length && later.length) done.unshift(...foods.map(x => days[x.d].food.find(e => e.id === x.id)).map(e => `${e.name} (${r0(e.n[0])} ${$t('kcal')})`));
   const changed = Object.keys(days).length || prof || Object.keys(its).length;
   for (const d in days) { S.days[d] = days[d]; put('days/d-' + d, days[d]); } if (prof) { S.profile = prof; put('days/profile', prof); } for (const id in its) { S.items[id] = its[id]; put('items/' + id, its[id]); }
   if (changed) {
@@ -807,7 +861,8 @@ function act(list, text, say, base = dlg.open && top().args.d || ui.date) {
     else if (a.type === 'ask' && AI && a.question) { quiet = true; if (dlg.open) shut(); push('coach', {}); $('#ci').value = String(a.question).slice(0, 2000); A.coachgo(); }
     else if (a.type === 'open') { const s = a.screen; quiet = true; if (dlg.open) shut(); if (['today', 'train', 'progress', 'plan'].includes(s)) A.tab(s); else if (s === 'search') A.addfood('', { dataset: {} }); else if (s === 'photo' && AI && lim.images) A.snap(); else if (['settings', 'laps', 'goal'].includes(s) || s === 'makeplan' && AI) push(s, { d: ui.date }); }
   }
-  if (done.length) toast((changed ? $t('Saved: {0}', done.join($t(', '))) : done.join($t(', '))) + (say ? '. ' + say : ''), back_ || null, null, 9000);
+  if (foods.length && !later.length) voiceResult(foods, back_, done.join($t(', ')), say);
+  else if (foods.length || done.length) toast((changed ? $t('Saved: {0}', done.join($t(', '))) : done.join($t(', '))) + (say ? '. ' + say : ''), back_ || null, null, 9000);
   else if (!quiet) toast(say || $t('I could not turn that into an entry. Say it another way.'), () => openVoice(null, text), $t('Edit'), 9000); else $('#toast').className = '';
 }
 // ---------- actions ----------
@@ -823,7 +878,8 @@ const A = {
   },
   goalsave: () => { const w = nowTrend(), kg = inW($('#go-goal').value), g = goalPlan(S.profile, w, kg, goalWeeks('go')); if (g.err) { toast(g.err); return; } if (!ready) return put(); const old = S.profile; setProfile(p => { p.rate = 0; p.kcal = null; p.goal = g.keep ? null : { kg, from: Math.round(w * 10) / 10, start: key(), end: g.end }; }); back(); toast($t('Goal saved. {0} kcal a day.', r0(targets().k)), () => setProfile(p => { p.goal = old.goal || null; p.rate = old.rate; p.kcal = old.kcal; })); },
   lang: () => { setLang(ui.lang === 'ar' ? 'en' : 'ar'); if (S.profile?.age) setProfile(p => { p.lang = ui.lang; }); else render(); },
-  voice: () => openVoice(), vclose, vmic: () => V?.s === 'on' ? vend() : listen(), vgo, vlang: v => { const t = $('#vtext').value; lsSet('my-fitness-vlang', v); if (V.src === 'di') DI.stop().catch(() => {}); try { V.rec?.abort(); } catch {} clearTimeout(vt); V = { settled: '', live: '', typed: V.typed }; off.di = off.di && !DI; drawVoice(); $('#vtext').value = t; },
+  voice: () => openVoice(), vclose, vstop: () => { const w = WK; if (w) w.shown = false; vclose(); w?.c.abort(); }, vundo: () => { const u = vundo; vundo = null; vclose(); u?.(); toast($t('Removed')); },
+  ventry: (v, e) => { const a = { d: e.dataset.d, id: e.dataset.id }; vclose(); if (dlg.open) shut(); push('entry', a); }, vmic: () => V?.s === 'on' ? vend() : listen(), vgo, vlang: v => { const t = $('#vtext').value; lsSet('my-fitness-vlang', v); if (V.src === 'di') DI.stop().catch(() => {}); try { V.rec?.abort(); } catch {} clearTimeout(vt); V = { settled: '', live: '', typed: V.typed }; off.di = off.di && !DI; drawVoice(); $('#vtext').value = t; },
   water: v => setDay(ui.date, x => { x.water = Math.max(0, pos(x.water) + +v); }),
   logtoday: () => { ui.date = top().args.d = key(); render(); $('#logtoday').parentElement.remove(); $('#dt').textContent = $t('Add food'); },
   logtab: v => { top().args.v = v; drawSheet(); }, meal: v => { top().args.m = +v; press('meal', v); }, pmeal: v => { top().args.m = +v; press('pmeal', v); }, emeal: v => { top().args.m = +v; press('emeal', v); },

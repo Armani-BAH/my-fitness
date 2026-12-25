@@ -58,7 +58,7 @@ const PLATFORM = (() => {
   }
   // Asks the models in order. An answer that is slow to come does not hold the person up: after a wait the next model
   // is asked as well, and the first good answer wins.
-  function run(contents, { json, signal, onText, deep }, k = key()) {
+  function run(contents, { json, signal, onText, deep, wait }, k = key()) {
     if (!k) return Promise.reject(fail('no_key'));
     const all = chain(), list = all.filter(m => !(resting[m] > Date.now())), soonest = () => Object.assign(fail('rate_limited'), { until: Math.min(...all.map(m => resting[m] || Infinity)) });
     if (!list.length) return Promise.reject(soonest());
@@ -83,7 +83,7 @@ const PLATFORM = (() => {
           if (i < list.length) next(); else if (!live) end(no, last.code === 'rate_limited' ? soonest() : last);
         });
         // Text that is already appearing on screen is not raced
-        if (!onText && i < list.length) t = setTimeout(next, deep ? 25000 : 7000);
+        if (!onText && i < list.length) t = setTimeout(next, wait || (deep ? 25000 : 7000));
       };
       if (signal?.aborted) return cancel(); signal?.addEventListener('abort', cancel); next();
     });
@@ -91,7 +91,7 @@ const PLATFORM = (() => {
   const AI = async (messages, o = {}) => ({ text: await run(messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })), o) });
   AI.json = async (prompt, o = {}) => {
     const parts = [...await Promise.all((o.images || []).map(async b => ({ inlineData: { mimeType: b.type || 'image/jpeg', data: await b64(b) } }))), { text: prompt }];
-    const t = (await run([{ role: 'user', parts }], { signal: o.signal, json: true, deep: o.deep })).replace(/^\s*```(?:json)?|```\s*$/g, '');
+    const t = (await run([{ role: 'user', parts }], { signal: o.signal, json: true, deep: o.deep, wait: o.wait })).replace(/^\s*```(?:json)?|```\s*$/g, '');
     try { return JSON.parse(t); } catch { throw fail('invalid_json'); }
   };
   AI.limits = async () => ({ images: true });

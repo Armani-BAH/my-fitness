@@ -1,5 +1,5 @@
 // Keeps the app on the phone so it opens without internet. Change V with every new version of the files.
-const V = 'my-fitness-free-4', FONTS = 'my-fitness-fonts';
+const V = 'my-fitness-free-5', FONTS = 'my-fitness-fonts';
 const FILES = ['./', 'style.css', 'ar.js', 'data.js', 'moves.js', 'free.js', 'app.js', 'foods.csv', 'zxing.min.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))); });
 // The site address can hold other apps too, so only this app's old copies are deleted
