@@ -31,7 +31,6 @@ const AR = {
  "The key stays on this phone and goes only to Google. Do not turn on billing for it, and it stays free.": "المفتاح يظل في تلفونك وما ينرسل إلا لـ Google. لا تفعّل الدفع عليه، ويظل مجاني.",
  "On the free plan Google may use what you send, photos and words included, to improve its products, and people may review it. Do not send anything private.": "في الخطة المجانية ممكن Google تستخدم اللي ترسله، صورك وكلامك، لتحسين منتجاتها، وممكن يراجعه ناس. لا ترسل شي خاص.",
  "Remove the key from this phone": "احذف المفتاح من التلفون",
- "Smart features": "المميزات الذكية",
  "Change the Gemini key": "غيّر مفتاح Gemini",
  "Add your free Gemini key": "أضف مفتاح Gemini المجاني",
  "Install the app on this phone": "ثبّت التطبيق على التلفون",
