@@ -139,7 +139,7 @@ const AR = {
  "Sex, for the formula": "الجنس، للمعادلة",
  "Your usual day": "يومك المعتاد",
  "Goal": "الهدف",
- "Set my plate": "جهّز صحني",
+ "Work out my calories": "احسب سعراتي",
  "You can use pounds and change everything later in Settings. Not for use in pregnancy or with an eating disorder. Ask a doctor first if you have a health condition.": "تقدر تغيّر كل شيء لاحقاً من الإعدادات. غير مناسب للحمل أو لاضطرابات الأكل. إذا عندك حالة صحية فاسأل طبيبك أولاً.",
  "g protein": "غ بروتين",
  "Nothing logged yet.": "لا يوجد شيء مسجل.",
@@ -832,7 +832,6 @@ const AR = {
  "Finished workouts appear here.": "التمارين اللي خلصتها تطلع هني.",
  "Push ups, 12 reps": "ضغط 12 عدة",
  "seconds": "ثانية",
-  'Photo': 'صورة',
   'Barcode': 'باركود',
   'burned': 'محروقة',
 };

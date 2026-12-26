@@ -7,9 +7,10 @@ A food and home workout diary in Arabic and English. It is a static web app: no 
 - **Barcodes:** [Open Food Facts](https://openfoodfacts.org) (ODbL).
 - **Food values:** USDA SR Legacy, packaged by [TempoLife](https://tempolife.app) (CC BY 4.0), plus typical-recipe estimates.
 - **Barcode reader:** [ZXing](https://github.com/zxing-js/library), licence in `zxing.LICENSE.txt`.
+- **Icons:** [Lucide](https://lucide.dev), licence in `lucide.LICENSE.txt`.
 
 Change `V` in `sw.js` with every release, or installed phones keep the old version.
 
 To run it on a computer: `npx http-server .`
 
-`my-fitness-1.1.apk` is a small Android app that opens this site full screen, so site updates reach it without a new APK.
+`my-fitness-1.2.apk` is a small Android app that opens this site full screen, so site updates reach it without a new APK.
