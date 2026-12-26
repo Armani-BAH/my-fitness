@@ -831,5 +831,8 @@ const AR = {
  "Most in one set": "الأكثر في جولة وحدة",
  "Finished workouts appear here.": "التمارين اللي خلصتها تطلع هني.",
  "Push ups, 12 reps": "ضغط 12 عدة",
- "seconds": "ثانية"
+ "seconds": "ثانية",
+  'Photo': 'صورة',
+  'Barcode': 'باركود',
+  'burned': 'محروقة',
 };
